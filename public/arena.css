@@ -35,3 +35,5 @@ body.shared #battle-tip{display:none}
    The surrounding menus still allow ordinary pinch zoom for accessibility. */
 html,body,#menu,.dialog{touch-action:manipulation}
 body.match #arena,body.match #game-ui,body.match #game-ui button{touch-action:none}
+
+#duel-setup label{display:grid;gap:4px;margin:.6rem 0}#duel-setup select{width:100%}#duel-friend,#duel-status{margin:.45rem 0}#duel-ready:disabled{opacity:.5}#duel-setup[hidden]{display:none}

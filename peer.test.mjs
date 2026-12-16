@@ -26,14 +26,20 @@ assert(!decoded.sdp.includes('192.168.4.12')&&!decoded.sdp.includes('8.8.8.8')&&
 assert(decoded.sdp.endsWith('a=end-of-candidates\r\n'));
 assert.throws(()=>encodePairing('offer',sdp('offer',[privateIP])),/did not provide a local/);
 assert.throws(()=>decodePairing(code,'answer'),/guest’s reply/);
-assert.throws(()=>decodePairing('BTRA1.broken+snippet','offer'),/full Arena/);
+assert.throws(()=>decodePairing('RB5.broken+snippet','offer'),/full ROBOBATTLE/);
+assert.throws(()=>decodePairing(rawCode('offer',sdp('offer',[host])),'offer'),/Build 05/);
+const old=rawCode('offer',sanitizeSDP(sdp('offer',[host]),{local:true,type:'offer'}));
+const single=encodePairing('offer',sdp('offer',[host]));
+assert(single.length<old.length/5);
+assert.throws(()=>decodePairing(single.slice(0,-5),'offer'),/incomplete/);
+console.log('Sample code length:',old.length,'→',single.length);
 assert.throws(()=>decodePairing('BTRA1.'+'x'.repeat(16001),'offer'),/Invalid pairing/);
 assert.equal(decodePairing(' '+code+'\n','offer').type,'offer');
 for(const notLocal of [privateIP,publicIP,relay,rflx,host.replace('udp','tcp'),host.replace(p,'host.local'),host+' raddr 1',host.replace('1 udp','2 udp')]){
- assert.throws(()=>decodePairing(rawCode('offer',sdp('offer',[host,notLocal])),'offer'),/host candidates/);
+ assert.throws(()=>sanitizeSDP(sdp('offer',[host,notLocal]),{type:'offer'}),/host candidates/);
 }
-assert.throws(()=>decodePairing(rawCode('offer',sdp('offer',[host]).replace('c=IN IP4 0.0.0.0','c=IN IP4 8.8.8.8')),'offer'),/nonlocal connection/);
-assert.throws(()=>decodePairing(rawCode('offer',sdp('offer',[host])+'m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'),'offer'),/game-data/);
+assert.throws(()=>sanitizeSDP(sdp('offer',[host]).replace('c=IN IP4 0.0.0.0','c=IN IP4 8.8.8.8'),{type:'offer'}),/nonlocal connection/);
+assert.throws(()=>sanitizeSDP(sdp('offer',[host])+'m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n',{type:'offer'}),/game-data/);
 assert.match(sanitizeSDP(sdp('offer',[host]).replace('c=IN IP4 0.0.0.0','c=IN IP4 192.168.5.5'),{local:true,type:'offer'}),/c=IN IP4 0.0.0.0/);
 for(const allowed of [p,'10.22.1.3','192.168.1.5','172.19.13.14','fe80::9','fd70:1000::388','::ffff:192.168.123.1'])assert(localCandidateAddress(allowed),allowed);
 for(const denied of ['1.2.3.4','100.65.43.2','google.com','x.local','2001:4860:4860::8888','dead:beef::1','::ffff:8.8.8.8','172.32.0.1'])assert(!localCandidateAddress(denied),denied);

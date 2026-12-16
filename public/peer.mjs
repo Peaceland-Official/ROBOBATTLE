@@ -1,6 +1,6 @@
 // Manual, serverless local-network pairing. Offers contain only WebRTC data
 // channels and link-local mDNS host candidate names. There is no STUN or TURN.
-const PREFIX='BTRA1.';
+const PREFIX='RB5.';
 const MDNS=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.local\.?$/i;
 const MAX_CODE=16000;
 const MAX_MESSAGE=32768;
@@ -70,23 +70,64 @@ function bytesToBase64(bytes){
  let s='';for(const x of bytes)s+=String.fromCharCode(x);
  return btoa(s).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 }
-function base64ToText(b64){
- const bytes=Uint8Array.from(atob(b64.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
- return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-}
+// Only the values that vary are sent. Remote descriptions are rebuilt with a
+// fixed data-channel template and still pass the same local-only validator.
+const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
 export function encodePairing(type,sdp){
- const body=JSON.stringify({type,sdp:sanitizeSDP(sdp,{local:true,type})});
- const code=PREFIX+bytesToBase64(new TextEncoder().encode(body));
+ const lines=sanitizeSDP(sdp,{local:true,type}).trim().split('\r\n');
+ const value=prefix=>lines.find(x=>x.startsWith(prefix))?.slice(prefix.length);
+ const out=[];
+ const num=(n,width)=>{for(let i=width-1;i>=0;i--)out.push((n>>> (i*8))&255);};
+ const str=s=>{if(!s||s.length>256)throw Error('Missing pairing information.');out.push(s.length-1);for(const c of s)out.push(c.charCodeAt(0));};
+ const fromHex=s=>{for(let i=0;i<s.length;i+=2)out.push(parseInt(s.slice(i,i+2),16));};
+ const role=value('a=setup:');
+ out.push(role==='actpass'?0:role==='active'?1:2);
+ str(value('a=mid:'));
+ str(value('a=ice-ufrag:'));str(value('a=ice-pwd:'));
+ fromHex(value('a=fingerprint:sha-256 ').replace(/:/g,''));
+ num(Number(value('a=sctp-port:')),2);
+ const max=value('a=max-message-size:');
+ out.push(max===undefined?0:1);if(max!==undefined){num(Math.floor(Number(max)/4294967296),1);num(Number(max),4);}
+ const hosts=[...new Set(lines.filter(x=>x.startsWith('a=candidate:')).map(x=>x.split(/\s+/).slice(0,6).join(' ')))];
+ out.push(hosts.length);
+ for(const candidate of hosts){
+  const [foundation,,,priority,address,port]=candidate.split(' ');
+  str(foundation.slice('a=candidate:'.length));num(Number(priority),4);num(Number(port),2);
+  fromHex(address.split('.')[0].replace(/-/g,''));
+ }
+ const code=PREFIX+bytesToBase64(out);
  if(code.length>MAX_CODE)throw Error('Pairing code is too large.');
  return code;
 }
 export function decodePairing(code,expected){
  if(typeof code!=='string'||code.length>MAX_CODE+4)throw Error('Invalid pairing code.');
  const s=code.trim();
- if(!s.startsWith(PREFIX)||!/^[a-z0-9_-]+$/i.test(s.slice(PREFIX.length)))throw Error('Paste the full Arena pairing code.');
- let v;try{v=JSON.parse(base64ToText(s.slice(PREFIX.length)));}catch{throw Error('Paste the full Arena pairing code.');}
- if(!v||!['offer','answer'].includes(expected)||v.type!==expected)throw Error(expected==='offer'?'Paste the host’s invite code.':'Paste the guest’s reply code.');
- return {type:expected,sdp:sanitizeSDP(v.sdp,{type:expected})};
+ if(s.startsWith('BTRA1.'))throw Error('Both iPads need Build 05. Refresh the game and make a new code.');
+ if(!s.startsWith(PREFIX)||!/^[a-z0-9_-]+$/i.test(s.slice(PREFIX.length)))throw Error('Paste the full ROBOBATTLE code.');
+ let bytes;try{bytes=Uint8Array.from(atob(s.slice(PREFIX.length).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}
+ catch{throw Error('Paste the full ROBOBATTLE code.');}
+ let offset=0;
+ const take=n=>{if(offset+n>bytes.length)throw Error('The pairing code is incomplete.');const part=bytes.slice(offset,offset+n);offset+=n;return part;};
+ const num=n=>take(n).reduce((a,b)=>a*256+b,0);
+ const str=pattern=>{const v=String.fromCharCode(...take(num(1)+1));if(!pattern.test(v))throw Error('Invalid pairing code.');return v;};
+ const role=num(1);
+ if(role>2||!['offer','answer'].includes(expected)||(role===0)!==(expected==='offer'))throw Error(expected==='offer'?'Paste the host’s invite code.':'Paste the guest’s reply code.');
+ const mid=str(/^[a-zA-Z0-9_-]{1,32}$/);
+ const ufrag=str(/^[a-zA-Z0-9+\/]{4,256}$/),pwd=str(/^[a-zA-Z0-9+\/]{22,256}$/);
+ const fp=hex(take(32)).toUpperCase().match(/../g).join(':');
+ const sctp=num(2),flag=num(1);
+ if(!sctp||flag>1)throw Error('Invalid pairing code.');
+ const max=flag?num(1)*4294967296+num(4):null, count=num(1);
+ if(count<1||count>32||max>9999999999)throw Error('Invalid pairing code.');
+ const lines=['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE '+mid,'m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0','a=ice-ufrag:'+ufrag,'a=ice-pwd:'+pwd,'a=fingerprint:sha-256 '+fp,'a=setup:'+['actpass','active','passive'][role],'a=mid:'+mid,'a=sctp-port:'+sctp];
+ if(max!==null)lines.push('a=max-message-size:'+max);
+ for(let i=0;i<count;i++){
+  const f=str(/^[a-z0-9+\/]{1,32}$/i), priority=num(4),port=num(2);
+  const addr=hex(take(16)).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5.local');
+  lines.push('a=candidate:'+f+' 1 udp '+priority+' '+addr+' '+port+' typ host');
+ }
+ if(offset!==bytes.length)throw Error('Invalid pairing code.');
+ return {type:expected,sdp:sanitizeSDP(lines.join('\r\n'),{type:expected})};
 }
 function privateV4(address){
  const octets=address.split('.');

@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import * as sim from './public/sim.mjs';
+
+const bundle=(await readFile(new URL('./public/game.mjs',import.meta.url),'utf8')).replace(/^import .*\n/gm,'');
+const markup=await readFile(new URL('./public/index.html',import.meta.url),'utf8');
+const ids=new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+const wires=[];
+class WifiPeer{
+ constructor(events){this.events=events;wires.push(this);}
+ async offer(){return 'RB5.host';}
+ async answer(offer){assert.equal(offer,'RB5.host');return 'RB5.guest';}
+ async accept(answer){assert.equal(answer,'RB5.guest');wires[0].other=wires[1];wires[1].other=wires[0];
+  wires[0].events.onOpen();wires[1].events.onOpen();}
+ send(m){if(this.other)queueMicrotask(()=>this.other.events.onMessage(structuredClone(m)));return true;}
+ close(){}
+}
+class El{
+ value='';hidden=true;disabled=false;children=[];dataset={};classList={toggle(){},add(){},remove(){}};
+ addEventListener(){} setAttribute(){}
+ append(e){this.children.push(e);} add(e){this.append(e);}
+ replaceChildren(){this.children=[];}
+ querySelector(){return new El();}
+ cloneNode(){return new El();}
+}
+function ui(){
+ const elements=new Map();
+ const get=id=>{if(!elements.has(id))elements.set(id,new El());return elements.get(id);};
+ const doc={body:new El(),documentElement:new El(),addEventListener(){},createElement:()=>new El(),
+  querySelector(selector){const id=selector.slice(1).split(' ')[0];assert(ids.has(id),'Missing HTML element #'+id);return get(id);},
+  querySelectorAll(selector){return selector.startsWith('#moves')?get(selector.split(' ')[0].slice(1)).children:[];}
+ };
+ get('stage').value='factory';
+ const ctx={...sim,document:doc,WifiPeer,window:{addEventListener(){}},Option:El,console,location:{href:'https://test.invalid/'},
+  fetch:async()=>{throw Error('static site');},preload:async()=>{},arena(){},preview(){},match(s){ctx.matchState=s;},render(){},requestAnimationFrame(){},performance,setTimeout,clearTimeout};
+ vm.runInNewContext(bundle,ctx);
+ return {get,ctx};
+}
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const a=ui(),b=ui();await flush();
+for(const {get} of [a,b]){get('wifi').onclick();get('direct-start').onclick();}
+await a.get('direct-host').onclick();b.get('direct-guest').onclick();
+b.get('pair-in').value=a.get('pair-out').value;
+await b.get('pair-form').onsubmit({preventDefault(){}});
+a.get('pair-in').value=b.get('pair-out').value;
+await a.get('pair-form').onsubmit({preventDefault(){}});await flush();
+assert(!a.get('duel-setup').hidden&&!b.get('duel-setup').hidden);
+const select=(player,field,value)=>player.get(field).onchange({target:{value}});
+select(a,'duel-fighter','lily');select(b,'duel-fighter','eree');
+select(a,'duel-arena','treetops');await flush();
+assert(a.get('duel-ready').disabled&&b.get('duel-ready').disabled);
+assert.match(b.get('duel-friend').textContent,/Lily.*Treetops/);
+select(b,'duel-arena','treetops');await flush();
+assert(!a.get('duel-ready').disabled&&!b.get('duel-ready').disabled);
+a.get('duel-ready').onclick();await flush();
+assert(!a.ctx.matchState&&!b.ctx.matchState);
+assert(a.get('duel-fighter').disabled);
+select(b,'duel-arena','factory');await flush();
+assert(!a.get('duel-fighter').disabled);
+select(b,'duel-arena','treetops');await flush();
+a.get('duel-ready').onclick();await flush();
+assert(!a.ctx.matchState&&!b.ctx.matchState);
+b.get('duel-ready').onclick();await flush();
+for(const {ctx,get} of [a,b]){
+ assert.equal(ctx.matchState.arena,'treetops');
+ assert.equal(ctx.matchState.p.map(p=>p.fighter).join(','),'lily,eree');assert.equal(get('game-ui').hidden,false);
+}
+console.log('PASS Wi-Fi lobby: choices sync, arena disagreement blocks play and resets readiness, both Ready starts the chosen match.');
