@@ -50,3 +50,11 @@ body.match #arena,body.match #game-ui,body.match #game-ui button{touch-action:no
 #stick-two .stick-knob{border-color:#ffd594;background:radial-gradient(circle at 34% 28%,#c49c64,#674d35 63%,#463123)}
 body.shared .touch-stick{width:clamp(65px,13vmin,90px)}
 @media(max-width:390px){body.shared #move-pad,body.shared #move-pad-two{grid-template-columns:32px 32px}body.shared .touch-stick{width:64px}body.shared #moves,body.shared #moves-two{grid-template-columns:repeat(3,29px)}body.shared #moves{left:75px}body.shared #moves-two{right:75px}}
+
+/* Jump stays centered above its own attack diamond in every battle layout. */
+.support{grid-template-columns:1fr}
+.move-cluster .jump-action{position:absolute;bottom:calc(100% + 14px);left:50%;transform:translateX(-50%);min-width:64px;min-height:44px;padding:4px 12px;border:1px solid #638ebda0;border-radius:13px;background:#162e45f5;color:#e4f5ff;font-size:.74rem;font-weight:850}
+.move-cluster .jump-action span{display:block;font-size:.52rem;color:#9ab9cc}
+#jump-two{border-color:#c692659f;background:#413226f5;color:#fff0d2}
+.jump-action.pressed{filter:brightness(1.65)}
+body.shared .jump-action span{display:none}

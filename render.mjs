@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {clone} from './vendor/SkeletonUtils.js';
 import {SoftwareRenderer} from './software.mjs?v=04';
-import {ARENAS,ROSTER} from './sim.mjs';
+import {ARENAS,ROSTER} from './sim.mjs?v=09';
 let canvas=document.querySelector('#arena');
 export const view=new T.Scene();
 view.background=new T.Color(0x192839);

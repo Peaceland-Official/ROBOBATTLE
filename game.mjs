@@ -1,7 +1,7 @@
-import {DT, ROSTER, ARENAS, NO, makeMatch, step} from './sim.mjs';
+import {DT, ROSTER, ARENAS, NO, makeMatch, step} from './sim.mjs?v=09';
 import {bindStick} from './stick.mjs?v=08';
 import {WifiPeer} from './peer.mjs?v=05';
-import {preload, arena, preview, match, render} from './render.mjs?v=08';
+import {preload, arena, preview, match, render} from './render.mjs?v=09';
 const $=s=>document.querySelector(s), btn=s=>$(s), set=(s,value)=>$(s).textContent=value, display=(s,b)=>$(s).hidden=!b;
 let fighter='billy', state=null, mode='menu', lan=null, access=null, connecting=false, paused=false, shownResult=false, msgTO, cpuSelect=$('#cpu'), lastFrame=0, acc=0,lastUI=0, lastEvent=0, lastLAN=0, netInFlight=false, netErrors=0, ready=false;
 let move=-1,jump=false,move2=-1,jump2=false,shared=false,peer=null,peerRole='',peerOpen=false,remoteInput={...NO},remoteAt=0,pairBusy=false;
@@ -83,12 +83,12 @@ pressButton($('#jump'),()=>pushAction('jump'));
 pressButton($('#jump-two'),()=>pushP2('jump'));
 for(let i=0;i<4;i++){
  const b=document.createElement('button');b.className='move';b.innerHTML='<span class="sig" aria-hidden="true">'+symbols[i]+'</span><span class="act"></span><span class="key">'+keys[i]+'</span>';
- pressButton(b,()=>pushAction(i));$('#moves').append(b);
- const c=b.cloneNode(true);pressButton(c,()=>pushP2(i));$('#moves-two').append(c);
+ pressButton(b,()=>pushAction(i));$('#jump').before(b);
+ const c=b.cloneNode(true);pressButton(c,()=>pushP2(i));$('#jump-two').before(c);
 }
 for(let i=0;i<2;i++)$('#p'+i).innerHTML='<b></b><strong></strong><small></small>';
-const secondButtons=[...document.querySelectorAll('#moves-two button')];
-const firstButtons=[...document.querySelectorAll('#moves button')];
+const secondButtons=[...document.querySelectorAll('#moves-two .move')];
+const firstButtons=[...document.querySelectorAll('#moves .move')];
 function localPlayer(){return peerRole==='guest'?1:(lan?.player??0);}
 function connectedGame(){return !!(lan||peer);}
 function canRematch(){return lan?.player!==1&&peerRole!=='guest';}
