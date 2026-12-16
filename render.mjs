@@ -90,10 +90,16 @@ const tag=(i)=>{
  g.textAlign='center';g.font='900 32px system-ui';g.fillStyle='#13202a';g.fillText('P'+(i+1),64,39);
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const o=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false}));o.scale.set(1.02,.59,1);o.position.set(0,2.54,0);return o;
 };
+function modelFor(id){
+ const model=clone(loaded[id]);
+ // Smooth fallback lighting for these models too when WebGL isn't available.
+ if(id==='bob'||id==='eree')model.traverse(o=>{if(o.isMesh)o.userData.smoothCanvas=true;});
+ return model;
+}
 let hero=null,heroId='', arr=[], fxMap=new Map(), proj=new Map();
 const actor=(id,i)=>{
  const g=new T.Group(), body=new T.Group();g.add(body);
- const model=clone(loaded[id]);body.add(model);
+ const model=modelFor(id);body.add(model);
  const limbs=[];
  model.traverse(o=>{if(/shoulder|hip|Branch_[LR]|Root_[LR]|[Ll]eft.hoop|[Rr]ight.hoop/i.test(o.name))limbs.push({o,r:o.rotation.clone(),side:/left|_L|\.L/i.test(o.name)?-1:1});});
  const shield=ball(0,1.0,0,1.12,1.27,1.10,new T.MeshBasicMaterial({color:pColor[i],transparent:true,opacity:.22,depthWrite:false}),g);
@@ -102,7 +108,7 @@ const actor=(id,i)=>{
 };
 export function preview(id){
  if(!loaded[id])return;if(heroId===id&&hero)return;
- show.clear();heroId=id;hero=clone(loaded[id]);show.add(hero);
+ show.clear();heroId=id;hero=modelFor(id);show.add(hero);
  const shadow=mesh(discGeo,new T.MeshBasicMaterial({color:0x0a2235,transparent:true,opacity:.55}),0,.015,0,show);shadow.rotation.x=-Math.PI/2;shadow.scale.set(1.45,.95,1);
 }
 function clearFx(){for(const o of [...fxMap.values(),...proj.values()]){o.material.dispose();o.removeFromParent();}fxMap.clear();proj.clear();}
