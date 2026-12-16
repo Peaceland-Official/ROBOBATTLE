@@ -40,3 +40,13 @@ body.match #arena,body.match #game-ui,body.match #game-ui button{touch-action:no
 #pin-number{font-variant-numeric:tabular-nums;letter-spacing:.24em;padding:.5rem .8rem;font-size:2rem}
 #pair-in{font-variant-numeric:tabular-nums;letter-spacing:.25em;font-size:1.15rem;padding:.6rem;color:var(--ink);background:#152b3a;border:1px solid #7195ab;border-radius:8px;width:100%;max-width:13rem}
 #pin-proof{display:block;color:var(--cyan);margin-bottom:.6rem}
+
+/* Thumbsticks replace the arrows without moving or resizing the attack cluster. */
+#move-pad,#move-pad-two,body.shared #move-pad,body.shared #move-pad-two{grid-template-rows:auto auto}
+.touch-stick{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;grid-column:span 2;justify-self:center;position:relative;display:grid;place-items:center;width:clamp(78px,15vmin,114px);aspect-ratio:1;border-radius:50%;border:1px solid #86bcdf80;background:radial-gradient(circle,#1b3950d9 0 40%,#14273ddd 41% 61%,#4e789c90 62% 64%,#14273df0 65%);box-shadow:0 3px 22px #050f20a0;cursor:grab}
+.stick-knob{display:block;width:49%;height:49%;border-radius:50%;border:1px solid #97e8f6;background:radial-gradient(circle at 34% 28%,#6fa2b9,#254761 63%,#153149);box-shadow:0 3px 8px #011122c0;pointer-events:none}
+.touch-stick.stick-active{cursor:grabbing;border-color:var(--cyan)}
+#stick-two{border-color:#e4b86ba6;background:radial-gradient(circle,#5c4534d9 0 40%,#46342bdd 41% 61%,#a5815490 62% 64%,#392a22f0 65%)}
+#stick-two .stick-knob{border-color:#ffd594;background:radial-gradient(circle at 34% 28%,#c49c64,#674d35 63%,#463123)}
+body.shared .touch-stick{width:clamp(65px,13vmin,90px)}
+@media(max-width:390px){body.shared #move-pad,body.shared #move-pad-two{grid-template-columns:32px 32px}body.shared .touch-stick{width:64px}body.shared #moves,body.shared #moves-two{grid-template-columns:repeat(3,29px)}body.shared #moves{left:75px}body.shared #moves-two{right:75px}}

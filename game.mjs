@@ -1,10 +1,14 @@
 import {DT, ROSTER, ARENAS, NO, makeMatch, step} from './sim.mjs';
+import {bindStick} from './stick.mjs?v=08';
 import {WifiPeer} from './peer.mjs?v=05';
-import {preload, arena, preview, match, render} from './render.mjs?v=07';
+import {preload, arena, preview, match, render} from './render.mjs?v=08';
 const $=s=>document.querySelector(s), btn=s=>$(s), set=(s,value)=>$(s).textContent=value, display=(s,b)=>$(s).hidden=!b;
 let fighter='billy', state=null, mode='menu', lan=null, access=null, connecting=false, paused=false, shownResult=false, msgTO, cpuSelect=$('#cpu'), lastFrame=0, acc=0,lastUI=0, lastEvent=0, lastLAN=0, netInFlight=false, netErrors=0, ready=false;
 let move=-1,jump=false,move2=-1,jump2=false,shared=false,peer=null,peerRole='',peerOpen=false,remoteInput={...NO},remoteAt=0,pairBusy=false;
 const touch2=new Map();
+let stick1=0,stick2=0;
+const resetStick1=bindStick($('#stick-one'),()=>mode==='battle'&&!paused&&!state?.result,n=>stick1=n);
+const resetStick2=bindStick($('#stick-two'),()=>mode==='battle'&&shared&&!paused&&!state?.result,n=>stick2=n);
 const p2keys=['Numpad4','Numpad6','Numpad8','Numpad2'];
 const keyboard=new Set(), touch=new Map();
 const symbols=['✦','◈','↑','▼'], keys=['J','K','L','I'], moveKeys=['KeyJ','KeyK','KeyL','KeyI'];
@@ -31,14 +35,14 @@ function setFighter(id){
 }
 setFighter(fighter);
 function notice(t){display('#toast',true);set('#toast',t);clearTimeout(msgTO);msgTO=setTimeout(()=>display('#toast',false),3100);}
-function clearInput(){keyboard.clear();touch.clear();touch2.clear();move=move2=-1;jump=jump2=false;document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed'));}
+function clearInput(){resetStick1();resetStick2();keyboard.clear();touch.clear();touch2.clear();move=move2=-1;jump=jump2=false;document.querySelectorAll('.pressed').forEach(x=>x.classList.remove('pressed'));}
 function getInput(){
  const active=n=>[...touch.values()].includes(n);
- return {left:active('left')||keyboard.has('ArrowLeft')||keyboard.has('KeyA'),right:active('right')||keyboard.has('ArrowRight')||keyboard.has('KeyD'),guard:active('guard')||keyboard.has('ShiftLeft')||keyboard.has('ShiftRight'),jump,move};
+ return {left:stick1<0||keyboard.has('ArrowLeft')||keyboard.has('KeyA'),right:stick1>0||keyboard.has('ArrowRight')||keyboard.has('KeyD'),guard:active('guard')||keyboard.has('ShiftLeft')||keyboard.has('ShiftRight'),jump,move};
 }
 function getInput2(){
  const active=n=>[...touch2.values()].includes(n);
- return {left:active('left')||keyboard.has('Numpad4'),right:active('right')||keyboard.has('Numpad6'),guard:active('guard')||keyboard.has('Numpad0'),jump:jump2,move:move2};
+ return {left:stick2<0||keyboard.has('Numpad4'),right:stick2>0||keyboard.has('Numpad6'),guard:active('guard')||keyboard.has('Numpad0'),jump:jump2,move:move2};
 }
 function pushP2(a){if(mode!=='battle'||!shared||paused||!state||state.result)return;awaken();if(a==='jump')jump2=true;else move2=a;}
 function pushAction(a){if(mode!=='battle'||paused||!state||state.result)return;awaken();if(a==='jump')jump=true;else move=a;}
