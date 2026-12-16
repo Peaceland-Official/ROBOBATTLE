@@ -12,3 +12,22 @@ h1{font-size:clamp(3rem,7vw,6.6rem);font-weight:1000;letter-spacing:-.085em;marg
 #battle-tip{color:#cee6f5;position:absolute;bottom:12px;left:50%;transform:translateX(-50%);font-size:.73rem;text-align:center;text-shadow:0 2px 7px #000;max-width:44vw}#toast{position:absolute;z-index:6;left:50%;bottom:26%;transform:translateX(-50%);background:#1a3449;border:1px solid #6ea0bb;border-radius:12px;padding:.7rem 1rem;width:max-content;max-width:84vw;color:#f1faff;text-align:center}body.match #menu,body.match #brand,body.match #model-info{display:none}
 @media(max-width:650px) and (orientation:portrait){#menu{padding:10px 18px;align-items:end;inset:55px 0 0}#model-info{top:26%;bottom:auto;right:20px}.menu-inner{background:linear-gradient(0deg,#091520f8,#09152069,transparent);border-radius:16px}.menu-inner h1{font-size:clamp(3.3rem,12vw,5rem)}.tag{margin:.75rem 0 .9rem}#vignette{background:linear-gradient(0deg,#07101cf7,#07101872 48%,transparent 80%)}.top-hud{gap:5px;width:84vw;grid-template-columns:minmax(70px,1fr) 53px minmax(70px,1fr)}.score{padding:5px 7px}.score strong{font-size:1rem}.score b{font-size:.7rem}.pause{right:3px;padding:3px 7px}.release{display:none}#moves{right:9px;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,45px)}#move-pad{grid-template-columns:52px 52px;grid-template-rows:49px auto;left:9px}.move .act{font-size:.55rem}#battle-tip{display:none}}
 @media(max-height:480px) and (orientation:landscape){#brand{top:6px}.release{font-size:.56rem}#menu{inset:40px 0 0;padding:4px 25px;align-items:center}.menu-inner{width:min(410px,58vw)}h1{font-size:clamp(2rem,7vw,4rem)}.meta{font-size:.63rem}.tag{margin:.4rem 0 .55rem;font-size:.8rem}.selects{padding:7px 9px}.menu-actions{margin-top:6px}.menu-actions button{padding:3px 7px;min-height:38px}#roster button{padding:4px 1px;font-size:.75rem}#detail{margin:.15rem 0;font-size:.68rem}.footnote{margin:.35rem 0 0;font-size:.6rem}#moves{right:10px;bottom:8px;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,42px)}#move-pad{bottom:9px;left:9px;grid-template-columns:47px 47px;grid-template-rows:43px auto}.top-hud{top:5px;width:min(430px,76vw)}.pause{top:5px}.support button{min-height:30px}.dialog{padding:14px}}
+#play-options button{margin-bottom:8px}#pair-form label,#pair-out-label{display:grid;gap:4px;margin:.65rem 0 .35rem}
+textarea{resize:vertical;border:1px solid var(--line);border-radius:7px;padding:7px;color:var(--ink);background:#172b3d;font:500 .85rem/1.25 ui-monospace,monospace;width:100%;user-select:text;-webkit-user-select:text}
+#moves-two{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(13px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,46px)}
+#move-pad-two{position:absolute;right:max(195px,calc(env(safe-area-inset-right) + 193px));bottom:max(15px,env(safe-area-inset-bottom));display:grid;grid-template-columns:48px 48px;grid-template-rows:47px auto;gap:6px}
+#move-pad-two button{border:1px solid #c692659f;border-radius:11px;background:#413226eb;color:#fff0d2;font-weight:850}
+#move-pad-two button.pressed{filter:brightness(1.65)}
+body.shared #move-pad{grid-template-columns:48px 48px;grid-template-rows:47px auto;gap:6px}
+body.shared #moves{left:max(132px,calc(env(safe-area-inset-left) + 132px));right:auto;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,46px)}
+body.shared #battle-tip{display:none}
+@media(max-width:700px){
+ body.shared #move-pad,body.shared #move-pad-two{grid-template-columns:38px 38px;grid-template-rows:36px auto;gap:4px;bottom:max(8px,env(safe-area-inset-bottom))}
+ body.shared #move-pad{left:6px}body.shared #move-pad-two{right:6px}
+ body.shared #moves,body.shared #moves-two{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,32px);bottom:max(9px,env(safe-area-inset-bottom))}
+ body.shared #moves{left:87px}body.shared #moves-two{right:87px}
+ body.shared .move::before{inset:1px 3px;border-radius:5px}
+ body.shared .move .act,body.shared .move .key{display:none}
+ body.shared .support{gap:3px}body.shared .support button{min-height:29px;font-size:.49rem;padding:0}
+ body.shared .support span{display:none}
+}

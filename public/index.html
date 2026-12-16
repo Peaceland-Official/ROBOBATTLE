@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css"></head><body>
 <canvas id="arena" aria-label="3D platform arena"></canvas><div id="vignette"></div>
-<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 01 · 3D ARENA</div></header>
+<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 02 · 3D ARENA</div></header>
 <main id="menu">
  <div class="menu-inner">
   <div class="meta"><i></i> BILLY THE ROBOT</div>
@@ -11,16 +11,30 @@
    <div class="legend">CHOOSE YOUR FIGHTER</div>
    <div id="roster" role="group" aria-label="Fighter"></div>
    <div id="detail"></div>
-   <div class="settings"><label>ARENA<select id="stage"><option value="factory">Etty Foundry</option><option value="treetops">Eree’s Treetops</option></select></label><label>CPU RIVAL<select id="cpu"></select></label><label>CPU LEVEL<select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label></div>
+   <div class="settings"><label>ARENA<select id="stage"><option value="factory">Etty Foundry</option><option value="treetops">Eree’s Treetops</option></select></label><label>RIVAL / P2<select id="cpu"></select></label><label>CPU LEVEL<select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label></div>
   </div>
-  <div class="menu-actions"><button id="solo" class="primary">Solo Battle <span>VS CPU</span></button><button id="wifi" class="secondary">Wi‑Fi Battle <span>2P LOCAL</span></button></div>
+  <div class="menu-actions"><button id="solo" class="primary">Solo Battle <span>VS CPU</span></button><button id="wifi" class="secondary">Two Players <span>IPAD OR WI‑FI</span></button></div>
   <p class="footnote">Touch or keyboard · 3 stocks · No online matchmaking</p>
  </div>
 </main>
 <aside id="model-info"><b id="hero">BILLY</b><span id="hero-role">ALL-ROUNDER</span></aside>
-<section id="wifi-panel" class="dialog" hidden aria-label="Wi-Fi Battle">
- <h2>Wi‑Fi Battle</h2><p id="lan-info"></p>
- <div id="lan-actions"><button class="primary" id="host">Host match</button><form id="join-form"><label for="join-code">Room code</label><div class="join-row"><input id="join-code" inputmode="text" autocorrect="off" autocapitalize="characters" maxlength="8" placeholder="CODE" required><button class="secondary">Join</button></div></form></div>
+<section id="wifi-panel" class="dialog" hidden aria-label="Two Players">
+ <h2>Two Players</h2>
+ <div id="play-options">
+  <button class="primary" id="same-device">Share this iPad</button>
+  <button class="secondary" id="direct-start">Pair two iPads</button>
+  <button class="plain" id="computer-setup" hidden>Computer-hosted room</button>
+  <p>Share one screen, or pair two browsers on the same Wi‑Fi. No internet matchmaking.</p>
+ </div>
+ <div id="direct-panel" hidden>
+  <p id="pair-help">Open this page on both iPads, select a fighter on each, and keep both Safari tabs open on the same Wi‑Fi.</p>
+  <div id="direct-actions"><button class="primary" id="direct-host">Create code</button><button class="secondary" id="direct-guest">Use a code</button></div>
+  <label id="pair-out-label" hidden><span id="pair-out-caption"></span><textarea id="pair-out" readonly rows="2" spellcheck="false"></textarea></label>
+  <button class="secondary" id="pair-copy" hidden>Copy code</button>
+  <form id="pair-form" hidden><label><span id="pair-in-caption"></span><textarea id="pair-in" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" required></textarea></label><button class="primary" id="pair-submit">Continue</button></form>
+ </div>
+ <p id="lan-info" hidden></p>
+ <div id="lan-actions" hidden><button class="primary" id="host">Host match</button><form id="join-form"><label for="join-code">Room code</label><div class="join-row"><input id="join-code" inputmode="text" autocorrect="off" autocapitalize="characters" maxlength="8" placeholder="CODE" required><button class="secondary">Join</button></div></form></div>
  <div id="lobby" hidden><p>Give your friend this room code:</p><output id="room-code"></output><p id="lobby-url"></p><button id="copy" class="secondary">Copy local link</button><p>Waiting for player 2…</p></div>
  <p id="lan-error" role="status"></p><button id="lan-close" class="plain">Back</button>
 </section>
@@ -31,7 +45,12 @@
   <button data-hold="left" aria-label="Move left">◀︎</button><button data-hold="right" aria-label="Move right">▶︎</button>
   <div class="support"><button id="jump">JUMP<span> SPACE</span></button><button data-hold="guard">GUARD<span> SHIFT</span></button></div>
  </div>
- <div id="moves" aria-label="Attacks"></div>
+ <div id="moves" class="move-cluster" aria-label="Player one attacks"></div>
+ <div id="move-pad-two" aria-label="Player two movement" hidden>
+  <button data-p2hold="left" aria-label="P2 move left">◀︎</button><button data-p2hold="right" aria-label="P2 move right">▶︎</button>
+  <div class="support"><button id="jump-two" aria-label="P2 jump">JUMP</button><button data-p2hold="guard" aria-label="P2 guard">GUARD</button></div>
+ </div>
+ <div id="moves-two" class="move-cluster" aria-label="Player two attacks" hidden></div>
  <div id="battle-tip">Build damage, then send your rival off the edge.</div>
 </section>
 <section id="result" class="dialog" hidden><div class="meta"><i></i> <span id="result-kicker">MATCH COMPLETE</span></div><h2 id="result-title">Billy wins!</h2><p id="result-desc"></p><button id="again" class="primary">Rematch</button><button id="home" class="secondary">Main menu</button></section>
