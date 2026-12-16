@@ -1,5 +1,5 @@
 export const DT=1/60;
-export const BACKSTEP_SECONDS=.5;
+export const BACKSTEP_SECONDS=.25;
 export const VIEW={width:36,height:20};
 export const ROSTER={
  billy:{name:'Billy',role:'All-rounder',detail:'Quick punches and a rising uppercut.',color:'#56e8ff',mass:1,speed:9.5,moves:['Servo Jab','Bolt Shot','Rocket Uppercut','Ground Slam']},

@@ -42,6 +42,7 @@ class El{
 function ui(){
  const elements=new Map();
  const get=id=>{if(!elements.has(id))elements.set(id,new El());return elements.get(id);};
+ for(const suffix of ["","-two"])get("jump"+suffix).before=e=>get("moves"+suffix).append(e);
  const doc={body:new El(),documentElement:new El(),addEventListener(){},createElement:()=>new El(),
   querySelector(selector){const id=selector.slice(1).split(' ')[0];assert(ids.has(id),'Missing HTML element #'+id);return get(id);},
   querySelectorAll(selector){return selector.startsWith('#moves')?get(selector.split(' ')[0].slice(1)).children:[];}
