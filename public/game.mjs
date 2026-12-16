@@ -1,6 +1,6 @@
 import {DT, ROSTER, ARENAS, NO, makeMatch, step} from './sim.mjs';
 import {WifiPeer} from './peer.mjs?v=05';
-import {preload, arena, preview, match, render} from './render.mjs?v=04';
+import {preload, arena, preview, match, render} from './render.mjs?v=07';
 const $=s=>document.querySelector(s), btn=s=>$(s), set=(s,value)=>$(s).textContent=value, display=(s,b)=>$(s).hidden=!b;
 let fighter='billy', state=null, mode='menu', lan=null, access=null, connecting=false, paused=false, shownResult=false, msgTO, cpuSelect=$('#cpu'), lastFrame=0, acc=0,lastUI=0, lastEvent=0, lastLAN=0, netInFlight=false, netErrors=0, ready=false;
 let move=-1,jump=false,move2=-1,jump2=false,shared=false,peer=null,peerRole='',peerOpen=false,remoteInput={...NO},remoteAt=0,pairBusy=false;
