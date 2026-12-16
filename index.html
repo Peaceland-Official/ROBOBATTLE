@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css?v=05"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css?v=06"></head><body>
 <canvas id="arena" aria-label="3D platform arena"></canvas><div id="vignette"></div>
-<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 05 · 3D ARENA</div></header>
+<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 06 · 3D ARENA</div></header>
 <main id="menu">
  <div class="menu-inner">
   <div class="meta"><i></i> BILLY THE ROBOT</div>
@@ -28,10 +28,19 @@
  </div>
  <div id="direct-panel" hidden>
   <p id="pair-help">Open this page on both iPads and keep both Safari tabs open on the same Wi‑Fi.</p>
-  <div id="direct-actions"><button class="primary" id="direct-host">Create code</button><button class="secondary" id="direct-guest">Use a code</button></div>
-  <label id="pair-out-label" hidden><span id="pair-out-caption"></span><textarea id="pair-out" readonly rows="2" spellcheck="false"></textarea></label>
-  <button class="secondary" id="pair-copy" hidden>Copy code</button>
-  <form id="pair-form" hidden><label><span id="pair-in-caption"></span><textarea id="pair-in" rows="2" spellcheck="false" autocapitalize="off" autocorrect="off" required></textarea></label><button class="primary" id="pair-submit">Continue</button></form>
+  <div id="direct-actions"><button class="primary" id="direct-host">Create Code</button><button class="secondary" id="direct-guest">Enter Code</button></div>
+  <div id="pin-out" hidden>
+   <p>Tell your friend this code:</p>
+   <output id="pin-number" aria-label="Five-digit room code"></output>
+  </div>
+  <form id="pair-form" hidden>
+   <label>Five-digit room code <input id="pair-in" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" required></label>
+   <button class="primary" id="pair-submit">Connect</button>
+  </form>
+  <div id="pin-proof-box" hidden aria-live="polite">
+   <p id="pin-proof-help"></p><strong id="pin-proof"></strong>
+   <div id="pin-verify-actions" hidden><button class="primary" id="pin-approve">Allow friend</button><button class="secondary" id="pin-reject">Reject</button></div>
+  </div>
   <section id="duel-setup" hidden aria-label="Choose battle options">
    <label>Your fighter<select id="duel-fighter"></select></label>
    <label>Your arena pick<select id="duel-arena"></select></label>
@@ -62,5 +71,5 @@
 </section>
 <section id="result" class="dialog" hidden><div class="meta"><i></i> <span id="result-kicker">MATCH COMPLETE</span></div><h2 id="result-title">Billy wins!</h2><p id="result-desc"></p><button id="again" class="primary">Rematch</button><button id="home" class="secondary">Main menu</button></section>
 <div id="toast" hidden role="status"></div><div id="graphic-error" hidden class="dialog"><h2>3D graphics are unavailable</h2><p>Try Safari or Chrome with WebGL enabled.</p></div>
-<script type="module" src="game.mjs?v=05"></script>
+<script type="module" src="game.mjs?v=06"></script>
 </body></html>

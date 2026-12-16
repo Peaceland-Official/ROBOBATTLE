@@ -157,10 +157,10 @@ function computerSetup(){
 }
 function directSetup(){
  display('#play-options',false);display('#direct-panel',true);display('#direct-actions',true);
- display('#pair-form',false);display('#pair-out-label',false);display('#pair-copy',false);set('#lan-error','');
+ display('#pair-form',false);display('#pin-out',false);display('#pin-proof-box',false);display('#pin-verify-actions',false);set('#lan-error','');
  display('#duel-setup',false);set('#pair-help','Keep Safari open on both iPads and use the same Wi‑Fi. Pick your fighters and agree on an arena after connecting.');
 }
-let pairStep='',duel=null;
+let duel=null;
 function showDuel(){
  if(duel)return;
  duel={local:{fighter,arena:$('#stage').value,ready:false},remote:null,lastSent:0};
@@ -170,8 +170,8 @@ function showDuel(){
    const option=document.createElement('option');option.value=id;option.textContent=info.name;field.append(option);
   }
  }
- display('#pair-form',false);display('#pair-out-label',false);display('#pair-copy',false);
- set('#pair-help','Connected over Wi‑Fi. Choose your fighter, then agree on the same arena.');
+ display('#pair-form',false);display('#pin-out',false);display('#pin-proof-box',false);display('#pin-verify-actions',false);
+ set('#pair-help','You can now play with your friend! Choose an arena together and choose a separate (or the same) character! Don’t fight over choosing!');
  display('#duel-setup',true);renderDuel();syncDuel();
 }
 function sameArena(){return !!duel?.remote&&duel.local.arena===duel.remote.arena;}
@@ -208,11 +208,11 @@ $('#duel-ready').onclick=()=>{
  awaken();duel.local.ready=!duel.local.ready;renderDuel();syncDuel();maybeStartDuel(peer);
 };
 function newPeer(role){
- peer?.close();duel=null;peerRole=role;peerOpen=false;remoteInput={...NO};remoteAt=0;pairStep='';
+ peer?.close();duel=null;peerRole=role;peerOpen=false;remoteInput={...NO};remoteAt=0;
  const p=new WifiPeer({
   onOpen:()=>{
    if(peer!==p)return;peerOpen=true;remoteAt=performance.now();
-   showDuel();
+   stopPairing();showDuel();
   },
   onMessage:m=>{
    if(peer!==p||!m||typeof m!=='object')return;remoteAt=performance.now();
@@ -236,7 +236,7 @@ function newPeer(role){
    if(peer!==p)return;
    if(status==='failed'||status==='closed'){
     const wasBattle=mode==='battle';peer=null;peerRole='';peerOpen=false;duel=null;pairBusy=false;
-    p.close();
+    stopPairing();p.close();
     if(wasBattle){leave();notice('The direct Wi‑Fi connection closed.');}
     else{directSetup();set('#lan-error',error?.message||(typeof error==='string'?error:'')||'Pairing didn’t finish. Check the Wi‑Fi on both iPads and start again.');}
    }
@@ -250,47 +250,98 @@ function validState(s){
    &&Number.isFinite(s.clock)&&s.stockMax===3&&Array.isArray(s.events)&&Array.isArray(s.shots)
    &&(s.result===null||s.result&&[-1,0,1].includes(s.result.win)));
 }
-function pairInput(caption,action){
- $('#pair-in').value='';set('#pair-in-caption',caption);set('#pair-submit',action);display('#pair-form',true);
+const PAIR_API='https://robobattle-pairing.memona-ali26.chatgpt.site/v1/';
+let pinSession=null;
+async function pairCall(path,body,keepalive=false){
+ const res=await fetch(PAIR_API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store',credentials:'omit',keepalive,signal:keepalive?undefined:AbortSignal.timeout(10000)});
+ const data=await res.json().catch(()=>null);
+ if(!res.ok||!data)throw Error(data?.error||'The code service could not connect. Try again.');
+ return data;
 }
-function pairOutput(code,caption){
- $('#pair-out').value=code;set('#pair-out-caption',caption);display('#pair-out-label',true);display('#pair-copy',true);
+function stopPairing(){
+ const s=pinSession;pinSession=null;
+ if(s?.timer)clearTimeout(s.timer);
+ if(s?.code&&s.host)void pairCall('close',{code:s.code,host:s.host},true).catch(()=>{});
 }
 function pairFailure(e){
+ stopPairing();
  const old=peer;peer=null;peerRole='';peerOpen=false;old?.close();directSetup();
- set('#lan-error',e?.message||'Could not start pairing.');
+ set('#lan-error',e?.message||'Could not connect.');
+}
+function renderProof(phrase,host){
+ display('#pin-proof-box',!!phrase);display('#pin-verify-actions',!!phrase&&host);
+ set('#pin-proof',phrase||'');
+ set('#pin-proof-help',host?'Only allow the join if your friend sees these same words.':'Read these words to your friend so they can approve you.');
+}
+function waitForWifi(s){
+ if(pinSession===s)s.timer=setTimeout(()=>{if(pinSession===s)pairFailure(Error('Couldn’t reach your friend directly. Check you’re both on the same Wi‑Fi, then try a new code.'));},14000);
+}
+function pollPin(s){
+ if(pinSession!==s)return;
+ s.timer=setTimeout(async()=>{
+  if(pinSession!==s)return;
+  if(Date.now()>s.expires){pairFailure(Error('The code expired. Start again for a new one.'));return;}
+  try{
+   if(s.role==='host'){
+    const d=await pairCall('host',{host:s.host,code:s.code});if(pinSession!==s)return;
+    s.proof=d.proof;
+    renderProof(d.approved?null:d.proof,true);
+    if(d.approved)set('#pair-help','Connecting directly over Wi‑Fi…');
+    if(d.answer){waitForWifi(s);await s.peer.accept(d.answer);return;}
+   }else{
+    const d=await pairCall('guest',{code:s.code,guest:s.guest});if(pinSession!==s)return;
+    if(d.offer){
+     renderProof(null,false);set('#pair-help','Connecting directly over Wi‑Fi…');
+     const p=s.peer=newPeer('guest');const answer=await p.answer(d.offer);if(pinSession!==s)return;
+     await pairCall('answer',{code:s.code,guest:s.guest,answer});waitForWifi(s);
+     return;
+    }
+   }
+   s.retries=0;
+   pollPin(s);
+  }catch(e){
+   if(pinSession!==s)return;
+   if(e.name==='TimeoutError'&&++s.retries<3){pollPin(s);return;}
+   pairFailure(e);
+  }
+ },900);
 }
 async function beginOffer(){
- if(pairBusy)return;pairBusy=true;display('#direct-actions',false);set('#lan-error','');
- set('#pair-help','Looking for a local connection. Keep this Safari tab open…');let p;
+ if(pairBusy||pinSession)return;
+ pairBusy=true;const s={role:'host',retries:0};pinSession=s;
+ display('#direct-actions',false);set('#lan-error','');
+ set('#pair-help','Looking for a local Wi‑Fi connection…');
  try{
-  p=newPeer('host');const code=await p.offer();if(peer!==p)return;
-  pairOutput(code,'Your invite code');pairStep='accept';pairInput('Friend’s reply code','Connect');
-  set('#pair-help','Copy your invite to your friend. They paste it under Use a code and send you a reply. Paste the reply below.');
- }catch(e){if(!p||peer===p)pairFailure(e);}
+  const p=s.peer=newPeer('host'),offer=await p.offer();if(pinSession!==s)return;
+  const d=await pairCall('create',{offer});
+  if(pinSession!==s){void pairCall('close',{code:d.code,host:d.host},true).catch(()=>{});return;}
+  Object.assign(s,d);display('#pin-out',true);set('#pin-number',d.code);
+  set('#pair-help','Your friend taps Enter Code. This code expires in two minutes.');pollPin(s);
+ }catch(e){if(pinSession===s)pairFailure(e);}
  finally{pairBusy=false;}
 }
 function beginGuest(){
- display('#direct-actions',false);set('#lan-error','');pairStep='answer';pairInput('Paste your friend’s invite code','Make reply code');
+ display('#direct-actions',false);set('#lan-error','');$('#pair-in').value='';display('#pair-form',true);$('#pair-in').focus();
+ set('#pair-help','Enter the five digits your friend gave you.');
 }
 async function submitPair(e){
- e.preventDefault();if(pairBusy)return;pairBusy=true;const code=$('#pair-in').value.trim();set('#lan-error','');let p=peer;
+ e.preventDefault();if(pairBusy||pinSession)return;
+ const code=$('#pair-in').value.trim();
+ if(!/^\d{5}$/.test(code)){set('#lan-error','Enter exactly five digits.');return;}
+ pairBusy=true;const s={code,role:'guest',retries:0};pinSession=s;set('#lan-error','');
  try{
-  if(pairStep==='answer'){
-   p=newPeer('guest');const answer=await p.answer(code);if(peer!==p)return;
-   pairOutput(answer,'Your reply code');display('#pair-form',false);
-   set('#pair-help','Send your reply to the host. Leave this Safari tab open while they connect.');
-  }else if(pairStep==='accept'&&p){
-   await p.accept(code);if(peer!==p||peerOpen||mode==='battle')return;
-   display('#pair-form',false);set('#pair-help','Connecting directly over Wi‑Fi…');
-  }
- }catch(err){if(!p||peer===p)pairFailure(err);}
+  const d=await pairCall('join',{code});if(pinSession!==s)return;
+  Object.assign(s,d);display('#pair-form',false);renderProof(d.proof,false);
+  set('#pair-help','Waiting for your friend to approve.');pollPin(s);
+ }catch(e){if(pinSession===s){stopPairing();set('#lan-error',e?.message||'Could not join.');}}
  finally{pairBusy=false;}
 }
-async function copyPair(){
- const field=$('#pair-out');
- try{await navigator.clipboard.writeText(field.value);notice('Code copied. Paste it into a message to your friend.');}
- catch{field.focus();field.select();notice('Use Copy on the selected code.');}
+async function decidePin(path){
+ const s=pinSession;if(s?.role!=='host'||!s.proof||s.deciding)return;
+ s.deciding=true;
+ try{await pairCall(path,{code:s.code,host:s.host,proof:s.proof});if(pinSession!==s)return;s.proof=null;renderProof(null,true);}
+ catch(e){if(pinSession===s)set('#lan-error',e.message);}
+ finally{s.deciding=false;}
 }
 async function enterLan(role,code){
  if(connecting||lan)return;connecting=true;set('#lan-error','');awaken();
@@ -302,7 +353,7 @@ async function enterLan(role,code){
  finally{connecting=false;}
 }
 function leave(){
- const wasPeer=peer;peer=null;peerRole='';peerOpen=false;duel=null;pairStep='';pairBusy=false;wasPeer?.close();shared=false;const old=lan;lan=null;if(old)call('leave',{token:old.token}).catch(()=>{});
+ const wasPeer=peer;peer=null;peerRole='';peerOpen=false;duel=null;pairBusy=false;stopPairing();wasPeer?.close();shared=false;const old=lan;lan=null;if(old)call('leave',{token:old.token}).catch(()=>{});
  mode='menu';state=null;paused=false;shownResult=false;clearInput();document.body.classList.remove('match','shared');
  display('#game-ui',false);display('#result',false);display('#wifi-panel',false);arena($('#stage').value);preview(fighter);
 }
@@ -320,7 +371,7 @@ async function tick(){
 }
 $('#solo').onclick=solo;$('#wifi').onclick=wifi;$('#host').onclick=()=>enterLan('host');
 $('#same-device').onclick=localDuel;$('#direct-start').onclick=directSetup;$('#computer-setup').onclick=computerSetup;
-$('#direct-host').onclick=beginOffer;$('#direct-guest').onclick=beginGuest;$('#pair-form').onsubmit=submitPair;$('#pair-copy').onclick=copyPair;
+$('#direct-host').onclick=beginOffer;$('#direct-guest').onclick=beginGuest;$('#pair-form').onsubmit=submitPair;$('#pin-approve').onclick=()=>decidePin('approve');$('#pin-reject').onclick=()=>decidePin('reject');
 $('#join-form').onsubmit=e=>{e.preventDefault();enterLan('join',$('#join-code').value.trim().toUpperCase());};
 $('#lan-close').onclick=leave;$('#home').onclick=leave;pressButton($('#pause'),pauseAction);
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#lobby-url').textContent);notice('Local link copied.');}catch{notice('Type the local address shown into your friend’s browser.');}};

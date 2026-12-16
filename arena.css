@@ -37,3 +37,6 @@ html,body,#menu,.dialog{touch-action:manipulation}
 body.match #arena,body.match #game-ui,body.match #game-ui button{touch-action:none}
 
 #duel-setup label{display:grid;gap:4px;margin:.6rem 0}#duel-setup select{width:100%}#duel-friend,#duel-status{margin:.45rem 0}#duel-ready:disabled{opacity:.5}#duel-setup[hidden]{display:none}
+#pin-number{font-variant-numeric:tabular-nums;letter-spacing:.24em;padding:.5rem .8rem;font-size:2rem}
+#pair-in{font-variant-numeric:tabular-nums;letter-spacing:.25em;font-size:1.15rem;padding:.6rem;color:var(--ink);background:#152b3a;border:1px solid #7195ab;border-radius:8px;width:100%;max-width:13rem}
+#pin-proof{display:block;color:var(--cyan);margin-bottom:.6rem}
