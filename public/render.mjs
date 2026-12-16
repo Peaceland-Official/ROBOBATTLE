@@ -133,7 +133,7 @@ export function render(time,s=null,alpha=.36){
      b.g.visible=p.stock>0&&p.out<=0;
      b.g.position.x=lerp(b.g.position.x,p.x,alpha);b.g.position.y=lerp(b.g.position.y,p.y,alpha);
      const stride=p.land>=0?Math.min(1,Math.abs(p.vx)/7):0;
-     const phase=time*15+i*1.7;
+     const phase=time*15*(p.vx*p.face<0?-1:1)+i*1.7;
      const tilt=p.stun>0?.24*Math.sign(p.vx):p.pose>0?p.attack===3?.38*p.face:-.19*p.face:-.09*p.vx/10;
      b.body.position.y=Math.abs(Math.sin(phase))*.08*stride;
      b.body.rotation.y=lerp(b.body.rotation.y,.77*p.face,.25);

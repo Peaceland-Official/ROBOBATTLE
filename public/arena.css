@@ -31,3 +31,7 @@ body.shared #battle-tip{display:none}
  body.shared .support{gap:3px}body.shared .support button{min-height:29px;font-size:.49rem;padding:0}
  body.shared .support span{display:none}
 }
+/* Keep quick taps on the controls from becoming Safari's double-tap zoom.
+   The surrounding menus still allow ordinary pinch zoom for accessibility. */
+html,body,#menu,.dialog{touch-action:manipulation}
+body.match #arena,body.match #game-ui,body.match #game-ui button{touch-action:none}

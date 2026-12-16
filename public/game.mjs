@@ -70,6 +70,11 @@ function pressButton(b,handler){
  b.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();handler();b.classList.add('pressed');setTimeout(()=>b.classList.remove('pressed'),125);};
  b.onclick=e=>{if(e.detail===0)handler();};
 }
+function preventGameTapZoom(e){
+ if(e.cancelable&&e.target instanceof Element&&e.target.closest('button'))e.preventDefault();
+}
+$('#game-ui').addEventListener('touchend',preventGameTapZoom,{passive:false});
+$('#game-ui').addEventListener('dblclick',preventGameTapZoom);
 pressButton($('#jump'),()=>pushAction('jump'));
 pressButton($('#jump-two'),()=>pushP2('jump'));
 for(let i=0;i<4;i++){
@@ -267,7 +272,7 @@ $('#solo').onclick=solo;$('#wifi').onclick=wifi;$('#host').onclick=()=>enterLan(
 $('#same-device').onclick=localDuel;$('#direct-start').onclick=directSetup;$('#computer-setup').onclick=computerSetup;
 $('#direct-host').onclick=beginOffer;$('#direct-guest').onclick=beginGuest;$('#pair-form').onsubmit=submitPair;$('#pair-copy').onclick=copyPair;
 $('#join-form').onsubmit=e=>{e.preventDefault();enterLan('join',$('#join-code').value.trim().toUpperCase());};
-$('#lan-close').onclick=leave;$('#home').onclick=leave;$('#pause').onclick=pauseAction;
+$('#lan-close').onclick=leave;$('#home').onclick=leave;pressButton($('#pause'),pauseAction);
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('#lobby-url').textContent);notice('Local link copied.');}catch{notice('Type the local address shown into your friend’s browser.');}};
 $('#again').onclick=async()=>{
  if(paused&&!state.result){pauseAction();return;}

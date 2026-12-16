@@ -1,4 +1,5 @@
 export const DT=1/60;
+export const BACKSTEP_SECONDS=.5;
 export const VIEW={width:36,height:20};
 export const ROSTER={
  billy:{name:'Billy',role:'All-rounder',detail:'Quick punches and a rising uppercut.',color:'#56e8ff',mass:1,speed:9.5,moves:['Servo Jab','Bolt Shot','Rocket Uppercut','Ground Slam']},
@@ -15,7 +16,7 @@ export const NO={left:false,right:false,jump:false,guard:false,move:-1};
 const clamp=(a,lo,hi)=>Math.min(hi,Math.max(lo,a));
 const id=(x,o,d)=>Object.hasOwn(o,x)?x:d;
 export function makeMatch({fighters=['billy','eree'],arena='factory',solo=false,difficulty='normal',stocks=3}={}){
- return {arena:id(arena,ARENAS,'factory'),solo,difficulty,stockMax:stocks,t:0,clock:150,p:fighters.map((f,i)=>({fighter:id(f,ROSTER,i?'eree':'billy'),x:i?5:-5,y:0,vx:0,vy:0,face:i?-1:1,jumps:2,land:0,damage:0,stock:stocks,cd:[0,0,0,0],attack:-1,pose:0,used:false,inv:.6,stun:0,shield:1,guard:false,botCD:.3,rec:false,out:0})),shots:[],events:[],eventID:0,result:null};
+ return {arena:id(arena,ARENAS,'factory'),solo,difficulty,stockMax:stocks,t:0,clock:150,p:fighters.map((f,i)=>({fighter:id(f,ROSTER,i?'eree':'billy'),x:i?5:-5,y:0,vx:0,vy:0,face:i?-1:1,backstep:0,jumps:2,land:0,damage:0,stock:stocks,cd:[0,0,0,0],attack:-1,pose:0,used:false,inv:.6,stun:0,shield:1,guard:false,botCD:.3,rec:false,out:0})),shots:[],events:[],eventID:0,result:null};
 }
 function fx(s,kind,x,y,i,move=-1){s.events.push({id:++s.eventID,kind,x,y,i,move,t:s.t});}
 function hit(s,who,other,damage,knock,move,dir){
@@ -61,18 +62,23 @@ export function step(s,inputs=[],dt=DT){
   const p=s.p[i],o=s.p[1-i];if(!p.stock)continue;
   for(let k=0;k<4;k++)p.cd[k]=Math.max(0,p.cd[k]-dt);
   p.inv=Math.max(0,p.inv-dt);p.stun=Math.max(0,p.stun-dt);p.botCD-=dt;
-  if(p.out>0){p.out-=dt;if(p.out<=0){Object.assign(p,{x:i?3.9:-3.9,y:3,vx:0,vy:0,damage:0,jumps:2,land:-1,rec:false,inv:1.55,shield:1,pose:0,attack:-1,stun:0,guard:false});}continue;}
+  if(p.out>0){p.out-=dt;if(p.out<=0){Object.assign(p,{x:i?3.9:-3.9,y:3,vx:0,vy:0,damage:0,jumps:2,land:-1,rec:false,backstep:0,inv:1.55,shield:1,pose:0,attack:-1,stun:0,guard:false});}continue;}
   const a=s.solo&&i===1?brain(s,p,o):(inputs[i]||NO);
   const d=Number(!!a.right)-Number(!!a.left);
   p.guard=!!a.guard&&p.shield>.07&&p.stun<=0&&p.pose<=0;
   p.shield=clamp(p.shield+dt*(p.guard?-.30:.28),0,1);
   if(p.stun<=0){
-   if(d&&!p.pose&&!p.guard)p.face=d;
+   // Keep attack aim while backpedaling. Only a continuous grounded
+   // reverse walk earns the turn; releasing or attacking resets the timer.
+   if(d&&d!==p.face&&!p.pose&&!p.guard&&p.land>=0&&!a.jump&&!(Number.isInteger(a.move)&&a.move>=0&&a.move<4)){
+    p.backstep+=dt;
+    if(p.backstep+1e-7>=BACKSTEP_SECONDS){p.face=d;p.backstep=0;}
+   }else p.backstep=0;
    const target=d*ROSTER[p.fighter].speed*(p.guard?.16:p.pose?.28:1);
    p.vx+=(target-p.vx)*Math.min(1,dt*(p.land>=0?18:7));
    if(a.jump&&p.jumps>0&&!p.guard){p.jumps--;p.vy=p.jumps?11:10;p.land=-1;fx(s,'jump',p.x,p.y,i);}
    if(Number.isInteger(a.move)&&a.move>=0&&a.move<4)begin(s,p,i,a.move);
-  } else p.vx*=Math.pow(.89,dt*8);
+  } else {p.backstep=0;p.vx*=Math.pow(.89,dt*8);}
   const py=p.y;p.x+=p.vx*dt;
   if(p.land>=0){const [l,r]=stage[p.land];if(p.x<l-.1||p.x>r+.1)p.land=-1;}
   if(p.land<0){p.vy-=27*dt;p.y+=p.vy*dt;

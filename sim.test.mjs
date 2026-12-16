@@ -20,3 +20,21 @@ for(const arena of Object.keys(ARENAS))for(const fighter of Object.keys(ROSTER))
  assert(s.eventID>0);assert(s.p[0].damage>0 || s.p[0].stock<3);
 }
 console.log('PASS four fighters, two arenas, double jump, melee, projectiles, stocks, respawn, winner and active CPU.');
+{
+ const s=makeMatch();const [a,b]=s.p;
+ run(s,29,{left:true},{right:true});
+ assert.equal(a.face,1);assert.equal(b.face,-1);
+ assert(a.x< -5 && b.x>5,'both move backward without turning');
+ run(s,1,{left:true},{right:true});
+ assert.equal(a.face,-1);assert.equal(b.face,1);
+}
+{
+ const s=makeMatch();const a=s.p[0];
+ run(s,15,{left:true});run(s,1);run(s,16,{left:true});
+ assert.equal(a.face,1,'releasing direction resets the turn timer');
+ run(s,1,{left:true,move:1});
+ run(s,18);
+ assert(s.shots.some(p=>p.i===0&&p.v>0),'shot still goes in facing direction during the backstep');
+ assert.equal(a.face,1);
+}
+console.log('PASS backward walk keeps facing for 29 frames, turns on frame 30, resets on release, and preserves attack aim.');
