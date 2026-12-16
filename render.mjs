@@ -81,7 +81,7 @@ export function arena(name){
  }
 }
 const loader=new GLTFLoader(), loaded={};
-export async function preload(){await Promise.all(Object.keys(ROSTER).map(async id=>{const r=await loader.loadAsync(new URL('assets/'+id+'.glb'+(id==='bob'||id==='eree'?'?v=04':''),import.meta.url).href);loaded[id]=r.scene;}));}
+export async function preload(){await Promise.all(Object.keys(ROSTER).map(async id=>{const r=await loader.loadAsync(new URL('assets/'+id+'.glb'+(id==='eree'?'?v=07':id==='bob'?'?v=04':''),import.meta.url).href);loaded[id]=r.scene;}));}
 const pColor=[0x5ce4f4,0xffbe5e], shotGeo=new T.IcosahedronGeometry(.25,1), fxColors={swing:[0xff8dc6,0x75baff,0x72e6ff,0xff896b],ko:0xffa065,hit:0xfff4b1,guard:0x72dfe9,jump:0xa2c9f6,shot:0x88c4ff};
 const markerMat=pColor.map(glow);
 const tag=(i)=>{
