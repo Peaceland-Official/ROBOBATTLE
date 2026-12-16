@@ -1,5 +1,5 @@
 import {DT, ROSTER, ARENAS, NO, makeMatch, step} from './sim.mjs';
-import {WifiPeer} from './peer.mjs';
+import {WifiPeer} from './peer.mjs?v=05';
 import {preload, arena, preview, match, render} from './render.mjs?v=04';
 const $=s=>document.querySelector(s), btn=s=>$(s), set=(s,value)=>$(s).textContent=value, display=(s,b)=>$(s).hidden=!b;
 let fighter='billy', state=null, mode='menu', lan=null, access=null, connecting=false, paused=false, shownResult=false, msgTO, cpuSelect=$('#cpu'), lastFrame=0, acc=0,lastUI=0, lastEvent=0, lastLAN=0, netInFlight=false, netErrors=0, ready=false;
@@ -148,7 +148,7 @@ async function probe(){try{const d=await call('status');if(d.lan)access=d;}catch
 function wifi(){
  if(!ready)return notice('Loading the 3D fighters…');mode='lobby';display('#wifi-panel',true);set('#lan-error','');
  display('#play-options',true);display('#direct-panel',false);display('#computer-setup',!!access);
- display('#lobby',false);display('#lan-actions',false);display('#lan-info',false);
+ display('#lobby',false);display('#lan-actions',false);display('#lan-info',false);display('#duel-setup',false);
 }
 function computerSetup(){
  if(!access)return;
@@ -158,34 +158,84 @@ function computerSetup(){
 function directSetup(){
  display('#play-options',false);display('#direct-panel',true);display('#direct-actions',true);
  display('#pair-form',false);display('#pair-out-label',false);display('#pair-copy',false);set('#lan-error','');
- set('#pair-help','Choose a fighter on each iPad using the main menu, then open Two Players on both. Keep Safari open on both devices and use the same Wi‑Fi.');
+ display('#duel-setup',false);set('#pair-help','Keep Safari open on both iPads and use the same Wi‑Fi. Pick your fighters and agree on an arena after connecting.');
 }
-let pairStep='';
+let pairStep='',duel=null;
+function showDuel(){
+ if(duel)return;
+ duel={local:{fighter,arena:$('#stage').value,ready:false},remote:null,lastSent:0};
+ for(const [selector,options] of [['#duel-fighter',ROSTER],['#duel-arena',ARENAS]]){
+  const field=$(selector);field.replaceChildren();
+  for(const [id,info] of Object.entries(options)){
+   const option=document.createElement('option');option.value=id;option.textContent=info.name;field.append(option);
+  }
+ }
+ display('#pair-form',false);display('#pair-out-label',false);display('#pair-copy',false);
+ set('#pair-help','Connected over Wi‑Fi. Choose your fighter, then agree on the same arena.');
+ display('#duel-setup',true);renderDuel();syncDuel();
+}
+function sameArena(){return !!duel?.remote&&duel.local.arena===duel.remote.arena;}
+function renderDuel(){
+ if(!duel)return;
+ const {local,remote}=duel;
+ const onSame=sameArena();
+ const fighterField=$('#duel-fighter'),arenaField=$('#duel-arena'),readyButton=$('#duel-ready');
+ fighterField.value=local.fighter;arenaField.value=local.arena;
+ fighterField.disabled=arenaField.disabled=local.ready;
+ readyButton.disabled=!peerOpen||(!local.ready&&!onSame);
+ set('#duel-ready',local.ready?'Not ready':'Ready');
+ set('#duel-friend',remote?'Friend: '+ROSTER[remote.fighter].name+' · '+ARENAS[remote.arena].name+(remote.ready?' · Ready':''):'Waiting for your friend’s choices…');
+ set('#duel-status',!remote?'':!onSame?'Pick the same arena to ready up.':local.ready?'Waiting for your friend to ready up.':'Arena agreed. Both players must press Ready.');
+}
+function syncDuel(){
+ if(!duel||!peerOpen)return;
+ peer.send({type:'duel',...duel.local});duel.lastSent=performance.now();
+}
+function maybeStartDuel(p){
+ if(peer!==p||peerRole!=='host'||mode!=='lobby'||state||!sameArena()||!duel.local.ready||!duel.remote.ready)return;
+ syncDuel();
+ start(makeMatch({fighters:[duel.local.fighter,duel.remote.fighter],arena:duel.local.arena}));
+ p.send({type:'state',state});
+}
+function setDuelChoice(key,value,options){
+ if(!duel||duel.local.ready||!Object.hasOwn(options,value))return;
+ duel.local[key]=value;renderDuel();syncDuel();
+}
+$('#duel-fighter').onchange=e=>setDuelChoice('fighter',e.target.value,ROSTER);
+$('#duel-arena').onchange=e=>setDuelChoice('arena',e.target.value,ARENAS);
+$('#duel-ready').onclick=()=>{
+ if(!duel||!peerOpen||(!duel.local.ready&&!sameArena()))return;
+ awaken();duel.local.ready=!duel.local.ready;renderDuel();syncDuel();maybeStartDuel(peer);
+};
 function newPeer(role){
- peer?.close();peerRole=role;peerOpen=false;remoteInput={...NO};remoteAt=0;pairStep='';
+ peer?.close();duel=null;peerRole=role;peerOpen=false;remoteInput={...NO};remoteAt=0;pairStep='';
  const p=new WifiPeer({
   onOpen:()=>{
    if(peer!==p)return;peerOpen=true;remoteAt=performance.now();
-   if(role==='guest'){p.send({type:'hello',fighter});set('#pair-help','Connected. Waiting for the host’s match…');}
+   showDuel();
   },
   onMessage:m=>{
    if(peer!==p||!m||typeof m!=='object')return;remoteAt=performance.now();
+   if(m.type==='duel'&&!state&&peerOpen&&mode==='lobby'&&
+      Object.hasOwn(ROSTER,m.fighter)&&Object.hasOwn(ARENAS,m.arena)&&typeof m.ready==='boolean'){
+    showDuel();duel.remote={fighter:m.fighter,arena:m.arena,ready:m.ready};
+    if(!sameArena()&&duel.local.ready){duel.local.ready=false;syncDuel();}
+    renderDuel();maybeStartDuel(p);return;
+   }
    if(role==='host'){
-    if(m.type==='hello'&&!state&&Object.hasOwn(ROSTER,m.fighter)){
-     start(makeMatch({fighters:[fighter,m.fighter],arena:$('#stage').value}));
-     p.send({type:'state',state});
-    }else if(m.type==='input'&&m.input&&typeof m.input==='object'){
+    if(m.type==='input'&&state&&m.input&&typeof m.input==='object'){
      const x=m.input;
      remoteInput={left:x.left===true,right:x.right===true,guard:x.guard===true,jump:remoteInput.jump||x.jump===true,move:Number.isInteger(x.move)&&x.move>=0&&x.move<4?x.move:remoteInput.move};
     }
    }else if(m.type==='state'&&validState(m.state)){
-    if(!state||(shownResult&&!m.state.result))start(m.state);else state=m.state;
+    if(!state){if(duel?.local.ready&&duel.remote?.ready&&sameArena()&&m.state.arena===duel.local.arena&&m.state.p[1].fighter===duel.local.fighter&&m.state.p[0].fighter===duel.remote.fighter)start(m.state);}
+    else if(shownResult&&!m.state.result)start(m.state);else state=m.state;
    }
   },
   onState:(status,error)=>{
    if(peer!==p)return;
    if(status==='failed'||status==='closed'){
-    const wasBattle=mode==='battle';peer=null;peerRole='';peerOpen=false;pairBusy=false;
+    const wasBattle=mode==='battle';peer=null;peerRole='';peerOpen=false;duel=null;pairBusy=false;
     p.close();
     if(wasBattle){leave();notice('The direct Wi‑Fi connection closed.');}
     else{directSetup();set('#lan-error',error?.message||(typeof error==='string'?error:'')||'Pairing didn’t finish. Check the Wi‑Fi on both iPads and start again.');}
@@ -231,7 +281,7 @@ async function submitPair(e){
    pairOutput(answer,'Your reply code');display('#pair-form',false);
    set('#pair-help','Send your reply to the host. Leave this Safari tab open while they connect.');
   }else if(pairStep==='accept'&&p){
-   await p.accept(code);if(peer!==p||mode==='battle')return;
+   await p.accept(code);if(peer!==p||peerOpen||mode==='battle')return;
    display('#pair-form',false);set('#pair-help','Connecting directly over Wi‑Fi…');
   }
  }catch(err){if(!p||peer===p)pairFailure(err);}
@@ -252,7 +302,7 @@ async function enterLan(role,code){
  finally{connecting=false;}
 }
 function leave(){
- const wasPeer=peer;peer=null;peerRole='';peerOpen=false;pairStep='';pairBusy=false;wasPeer?.close();shared=false;const old=lan;lan=null;if(old)call('leave',{token:old.token}).catch(()=>{});
+ const wasPeer=peer;peer=null;peerRole='';peerOpen=false;duel=null;pairStep='';pairBusy=false;wasPeer?.close();shared=false;const old=lan;lan=null;if(old)call('leave',{token:old.token}).catch(()=>{});
  mode='menu';state=null;paused=false;shownResult=false;clearInput();document.body.classList.remove('match','shared');
  display('#game-ui',false);display('#result',false);display('#wifi-panel',false);arena($('#stage').value);preview(fighter);
 }
@@ -290,7 +340,7 @@ function loop(t){
   if(lan)tick();
   else if(peerOpen&&peer){
    if(peerRole==='host'&&state)peer.send({type:'state',state});
-   else if(peerRole==='guest'&&!state)peer.send({type:'hello',fighter});
+   else if(!state){if(duel&&t-duel.lastSent>500)syncDuel();}
    else if(peerRole==='guest'){peer.send({type:'input',input:getInput()});jump=false;move=-1;}
   }
  }
