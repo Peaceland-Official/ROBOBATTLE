@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css?v=06"></head><body>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css?v=08"></head><body>
 <canvas id="arena" aria-label="3D platform arena"></canvas><div id="vignette"></div>
-<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 07 · 3D ARENA</div></header>
+<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 08 · 3D ARENA</div></header>
 <main id="menu">
  <div class="menu-inner">
   <div class="meta"><i></i> BILLY THE ROBOT</div>
@@ -58,12 +58,12 @@
  <div class="top-hud"><div class="score cyan" id="p0"></div><div class="clock"><b id="time">2:30</b><small id="modeLabel">SOLO</small></div><div class="score gold" id="p1"></div></div>
  <button class="pause plain" id="pause" aria-label="Pause or leave match">Ⅱ</button>
  <div id="move-pad" aria-label="Movement">
-  <button data-hold="left" aria-label="Move left">◀︎</button><button data-hold="right" aria-label="Move right">▶︎</button>
+  <div id="stick-one" class="touch-stick" role="img" aria-label="Player one movement joystick"><span class="stick-knob"></span></div>
   <div class="support"><button id="jump">JUMP<span> SPACE</span></button><button data-hold="guard">GUARD<span> SHIFT</span></button></div>
  </div>
  <div id="moves" class="move-cluster" aria-label="Player one attacks"></div>
  <div id="move-pad-two" aria-label="Player two movement" hidden>
-  <button data-p2hold="left" aria-label="P2 move left">◀︎</button><button data-p2hold="right" aria-label="P2 move right">▶︎</button>
+  <div id="stick-two" class="touch-stick" role="img" aria-label="Player two movement joystick"><span class="stick-knob"></span></div>
   <div class="support"><button id="jump-two" aria-label="P2 jump">JUMP</button><button data-p2hold="guard" aria-label="P2 guard">GUARD</button></div>
  </div>
  <div id="moves-two" class="move-cluster" aria-label="Player two attacks" hidden></div>
@@ -71,5 +71,5 @@
 </section>
 <section id="result" class="dialog" hidden><div class="meta"><i></i> <span id="result-kicker">MATCH COMPLETE</span></div><h2 id="result-title">Billy wins!</h2><p id="result-desc"></p><button id="again" class="primary">Rematch</button><button id="home" class="secondary">Main menu</button></section>
 <div id="toast" hidden role="status"></div><div id="graphic-error" hidden class="dialog"><h2>3D graphics are unavailable</h2><p>Try Safari or Chrome with WebGL enabled.</p></div>
-<script type="module" src="game.mjs?v=07"></script>
+<script type="module" src="game.mjs?v=08"></script>
 </body></html>

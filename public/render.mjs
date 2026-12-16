@@ -1,3 +1,4 @@
+import {battleFrame} from './battle-camera.mjs?v=08';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {clone} from './vendor/SkeletonUtils.js';
@@ -122,17 +123,20 @@ function fit(){
  canvas.dataset.w=w;canvas.dataset.h=h;renderer.setSize(w,h,false);camera.aspect=aspect;camera.updateProjectionMatrix();
 }
 const lerp=(a,b,t)=>a+(b-a)*t;
+let battleCamera=null,battleCameraTime=0,battleCameraArena='';
 export function render(time,s=null,alpha=.36){
  fit();
  const a=camera.aspect, portrait=a<.94;actors.visible=!!s;show.visible=!s;effects.visible=!!s;
  if(!s){
+   battleCamera=null;
    camera.fov=38;camera.position.set(0,7.1,portrait?24:22);camera.lookAt(0,3.1,0);camera.updateProjectionMatrix();
    if(hero){show.position.set(portrait?0:Math.min(5.0,a*2.15),portrait?3.45:3.1,portrait?5.6:10.5);show.rotation.y=.14+Math.sin(time*.85)*.37;show.scale.setScalar(portrait?1.80:1.72);hero.position.y=.03+.035*Math.sin(time*3);}
  }else{
-   const halfH=portrait?Math.max(12.5,17.8/a):Math.max(9.4,16.4/a);
-   const dist=halfH/Math.tan(T.MathUtils.degToRad(19));
-   const avg=(s.p[0].x+s.p[1].x)/2;const center=portrait?.35:Math.max(-2,Math.min(2,avg*.13));
-   camera.position.set(center,4+dist*.117,dist);camera.lookAt(center,2.7,0);camera.updateProjectionMatrix();
+   const dt=time-battleCameraTime;
+   battleCamera=battleFrame(a,s.p,dt<.3&&s.t>.06&&battleCameraArena===s.arena?battleCamera:null,dt);
+   battleCameraTime=time;battleCameraArena=s.arena;
+   const {x,y,halfH}=battleCamera,dist=halfH/Math.tan(T.MathUtils.degToRad(19));
+   camera.position.set(x,y+dist*.16,dist);camera.lookAt(x,y,0);camera.updateProjectionMatrix();
    s.p.forEach((p,i)=>{
      const b=arr[i];if(!b)return;
      if(Math.abs(b.g.position.x-p.x)>4.4||Math.abs(b.g.position.y-p.y)>4.4)b.g.position.set(p.x,p.y,0);

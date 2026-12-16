@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 import * as sim from './public/sim.mjs';
+import {bindStick} from './public/stick.mjs';
 
 const bundle=(await readFile(new URL('./public/game.mjs',import.meta.url),'utf8')).replace(/^import .*\n/gm,'');
 const markup=await readFile(new URL('./public/index.html',import.meta.url),'utf8');
@@ -30,6 +31,7 @@ class WifiPeer{
  close(){}
 }
 class El{
+ style={};
  value='';hidden=true;disabled=false;children=[];dataset={};classList={toggle(){},add(){},remove(){}};
  addEventListener(){} setAttribute(){} focus(){}
  append(e){this.children.push(e);} add(e){this.append(e);}
@@ -45,7 +47,7 @@ function ui(){
   querySelectorAll(selector){return selector.startsWith('#moves')?get(selector.split(' ')[0].slice(1)).children:[];}
  };
  get('stage').value='factory';
- const ctx={...sim,document:doc,WifiPeer,window:{addEventListener(){}},Option:El,console,location:{href:'https://test.invalid/'},
+ const ctx={...sim,bindStick,document:doc,WifiPeer,window:{addEventListener(){}},Option:El,console,location:{href:'https://test.invalid/'},
   fetch:network,AbortSignal,preload:async()=>{},arena(){},preview(){},match(s){ctx.matchState=s;},render(){},requestAnimationFrame(){},performance,setTimeout,clearTimeout};
  vm.runInNewContext(bundle,ctx);
  return {get,ctx};
