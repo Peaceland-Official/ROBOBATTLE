@@ -1,0 +1,1 @@
+{"name":"robobattle","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"node server.mjs --local-only","test":"node sim.test.mjs && node lan.test.mjs","start":"node server.mjs"}}

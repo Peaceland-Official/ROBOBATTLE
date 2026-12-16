@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111a27"><meta name="description" content="3D Billy the Robot platform battles. Fight a CPU or host a private match on your Wi-Fi."><title>ROBOBATTLE | Billy the Robot</title><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="arena.css"></head><body>
+<canvas id="arena" aria-label="3D platform arena"></canvas><div id="vignette"></div>
+<header id="brand"><div class="botmark" aria-hidden="true">▣</div><div>PEACELAND <span>ARCADE</span></div><div class="release">BUILD 01 · 3D ARENA</div></header>
+<main id="menu">
+ <div class="menu-inner">
+  <div class="meta"><i></i> BILLY THE ROBOT</div>
+  <h1>ROBO<span>BATTLE</span></h1>
+  <p class="tag">Build up damage. Send them flying. Be the last robot on the platform.</p>
+  <div class="selects">
+   <div class="legend">CHOOSE YOUR FIGHTER</div>
+   <div id="roster" role="group" aria-label="Fighter"></div>
+   <div id="detail"></div>
+   <div class="settings"><label>ARENA<select id="stage"><option value="factory">Etty Foundry</option><option value="treetops">Eree’s Treetops</option></select></label><label>CPU RIVAL<select id="cpu"></select></label><label>CPU LEVEL<select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label></div>
+  </div>
+  <div class="menu-actions"><button id="solo" class="primary">Solo Battle <span>VS CPU</span></button><button id="wifi" class="secondary">Wi‑Fi Battle <span>2P LOCAL</span></button></div>
+  <p class="footnote">Touch or keyboard · 3 stocks · No online matchmaking</p>
+ </div>
+</main>
+<aside id="model-info"><b id="hero">BILLY</b><span id="hero-role">ALL-ROUNDER</span></aside>
+<section id="wifi-panel" class="dialog" hidden aria-label="Wi-Fi Battle">
+ <h2>Wi‑Fi Battle</h2><p id="lan-info"></p>
+ <div id="lan-actions"><button class="primary" id="host">Host match</button><form id="join-form"><label for="join-code">Room code</label><div class="join-row"><input id="join-code" inputmode="text" autocorrect="off" autocapitalize="characters" maxlength="8" placeholder="CODE" required><button class="secondary">Join</button></div></form></div>
+ <div id="lobby" hidden><p>Give your friend this room code:</p><output id="room-code"></output><p id="lobby-url"></p><button id="copy" class="secondary">Copy local link</button><p>Waiting for player 2…</p></div>
+ <p id="lan-error" role="status"></p><button id="lan-close" class="plain">Back</button>
+</section>
+<section id="game-ui" hidden>
+ <div class="top-hud"><div class="score cyan" id="p0"></div><div class="clock"><b id="time">2:30</b><small id="modeLabel">SOLO</small></div><div class="score gold" id="p1"></div></div>
+ <button class="pause plain" id="pause" aria-label="Pause or leave match">Ⅱ</button>
+ <div id="move-pad" aria-label="Movement">
+  <button data-hold="left" aria-label="Move left">◀︎</button><button data-hold="right" aria-label="Move right">▶︎</button>
+  <div class="support"><button id="jump">JUMP<span> SPACE</span></button><button data-hold="guard">GUARD<span> SHIFT</span></button></div>
+ </div>
+ <div id="moves" aria-label="Attacks"></div>
+ <div id="battle-tip">Build damage, then send your rival off the edge.</div>
+</section>
+<section id="result" class="dialog" hidden><div class="meta"><i></i> <span id="result-kicker">MATCH COMPLETE</span></div><h2 id="result-title">Billy wins!</h2><p id="result-desc"></p><button id="again" class="primary">Rematch</button><button id="home" class="secondary">Main menu</button></section>
+<div id="toast" hidden role="status"></div><div id="graphic-error" hidden class="dialog"><h2>3D graphics are unavailable</h2><p>Try Safari or Chrome with WebGL enabled.</p></div>
+<script type="module" src="game.mjs"></script>
+</body></html>
