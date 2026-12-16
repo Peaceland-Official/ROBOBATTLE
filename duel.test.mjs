@@ -7,6 +7,19 @@ const bundle=(await readFile(new URL('./public/game.mjs',import.meta.url),'utf8'
 const markup=await readFile(new URL('./public/index.html',import.meta.url),'utf8');
 const ids=new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
 const wires=[];
+const signal={};
+async function network(url,init){
+ if(!url.includes('/v1/'))throw Error('static site');
+ const op=url.split('/').at(-1),body=JSON.parse(init.body);
+ const respond=d=>({ok:true,json:async()=>d});
+ if(op==='create'){signal.offer=body.offer;return respond({code:'01234',host:'host',expires:Date.now()+120000});}
+ if(op==='join'){assert.equal(body.code,'01234');signal.proof='Bolt Gear Leaf Spark';return respond({guest:'guest',proof:signal.proof,expires:Date.now()+120000});}
+ if(op==='guest')return respond({offer:signal.approved?signal.offer:null});
+ if(op==='host')return respond({proof:signal.proof,approved:signal.approved,answer:signal.answer});
+ if(op==='approve'){assert.equal(body.proof,signal.proof);signal.approved=true;}
+ if(op==='answer')signal.answer=body.answer;
+ return respond({ok:true});
+}
 class WifiPeer{
  constructor(events){this.events=events;wires.push(this);}
  async offer(){return 'RB5.host';}
@@ -18,7 +31,7 @@ class WifiPeer{
 }
 class El{
  value='';hidden=true;disabled=false;children=[];dataset={};classList={toggle(){},add(){},remove(){}};
- addEventListener(){} setAttribute(){}
+ addEventListener(){} setAttribute(){} focus(){}
  append(e){this.children.push(e);} add(e){this.append(e);}
  replaceChildren(){this.children=[];}
  querySelector(){return new El();}
@@ -33,18 +46,23 @@ function ui(){
  };
  get('stage').value='factory';
  const ctx={...sim,document:doc,WifiPeer,window:{addEventListener(){}},Option:El,console,location:{href:'https://test.invalid/'},
-  fetch:async()=>{throw Error('static site');},preload:async()=>{},arena(){},preview(){},match(s){ctx.matchState=s;},render(){},requestAnimationFrame(){},performance,setTimeout,clearTimeout};
+  fetch:network,AbortSignal,preload:async()=>{},arena(){},preview(){},match(s){ctx.matchState=s;},render(){},requestAnimationFrame(){},performance,setTimeout,clearTimeout};
  vm.runInNewContext(bundle,ctx);
  return {get,ctx};
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
+const until=async fn=>{for(let i=0;i<220;i++){if(fn())return;await new Promise(resolve=>setTimeout(resolve,20));}throw Error('Timed out waiting for lobby');};
 const a=ui(),b=ui();await flush();
 for(const {get} of [a,b]){get('wifi').onclick();get('direct-start').onclick();}
 await a.get('direct-host').onclick();b.get('direct-guest').onclick();
-b.get('pair-in').value=a.get('pair-out').value;
+b.get('pair-in').value=a.get('pin-number').textContent;
 await b.get('pair-form').onsubmit({preventDefault(){}});
-a.get('pair-in').value=b.get('pair-out').value;
-await a.get('pair-form').onsubmit({preventDefault(){}});await flush();
+await until(()=>!a.get('pin-verify-actions').hidden);
+assert(a.get('duel-setup').hidden&&b.get('duel-setup').hidden);
+assert.equal(a.get('pin-proof').textContent,b.get('pin-proof').textContent);
+await a.get('pin-approve').onclick();
+await until(()=>!a.get('duel-setup').hidden&&!b.get('duel-setup').hidden);
+assert.match(b.get('pair-help').textContent,/You can now play with your friend!/);
 assert(!a.get('duel-setup').hidden&&!b.get('duel-setup').hidden);
 const select=(player,field,value)=>player.get(field).onchange({target:{value}});
 select(a,'duel-fighter','lily');select(b,'duel-fighter','eree');

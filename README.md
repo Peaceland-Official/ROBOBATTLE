@@ -6,7 +6,7 @@ A 3D Billy the Robot platform fighter by Peaceland. Play as Billy, Bob, Lily or 
 
 Open the browser release in Safari. Under **Two Players**, choose **Share this iPad** for two touch-control sets. The fighter selected in the main menu is Player 1, and **Rival / P2** picks Player 2.
 
-**Pair two iPads** is a separate option for two devices on the same Wi-Fi. Keep the game open in both browsers. One player creates an invite; the other pastes it, generates a reply, and gives that reply back to the host. No microphone, camera, STUN, TURN, matchmaking, or cloud gameplay connection is used. The game accepts only local mDNS ICE candidates. If a browser or guest network blocks direct discovery, this mode stops instead of falling back to internet play. Physical iPad-to-iPad testing is still needed.
+**Pair two iPads:** Open the GitHub Pages game on both iPads on the same Wi-Fi. One player taps **Create Code** and tells their friend the five digits. Their friend taps **Enter Code**, then shows or reads the four check words. The host only taps **Allow friend** if the words match. Both pick their fighters, agree on an arena, and press **Ready**. The invitation lookup goes online; the game itself uses a local-only data channel with no gameplay relay, STUN, TURN, or matchmaking. Codes expire in two minutes and accept one approved guest.
 
 ## Optional computer-hosted play
 
